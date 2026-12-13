@@ -4,7 +4,7 @@ import { api, type CboGrupo } from "../lib/api";
 import "../styles/cbo-picker.css";
 
 let cache: Promise<CboGrupo[]> | null = null;
-/** Lista de CBOs liberados (médicos, dentistas e fisioterapeutas), carregada uma vez. */
+/** Lista de CBOs liberados (ver CBO_GRUPOS no servidor), carregada uma vez. */
 export function loadCbos(): Promise<CboGrupo[]> {
   if (!cache) {
     cache = api.fila.cbos().then((r) => r.grupos).catch((err) => {
@@ -138,7 +138,7 @@ export const CboPicker: React.FC<{
             })}
             {!list.length && <li className="cbo-pick-empty">Nada com esse nome neste grupo.</li>}
           </ul>
-          <p className="cbo-pick-foot">Tabela CBO usada pelo SUS. Por enquanto: médicos, dentistas e fisioterapeutas.</p>
+          <p className="cbo-pick-foot">Tabela CBO usada pelo SUS: médicos, dentistas, fisioterapeutas, psicólogos, psicopedagogos, fonoaudiólogos, nutricionistas e terapias integrativas.</p>
         </div>
       )}
     </div>

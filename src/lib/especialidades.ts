@@ -1,4 +1,21 @@
-export type SpecialtyKey = "geral" | "cardiologia" | "odontologia" | "fisioterapia";
+export type SpecialtyKey =
+  | "geral"
+  | "cardiologia"
+  | "odontologia"
+  | "fisioterapia"
+  | "psicologia"
+  | "neuropsicologia"
+  | "psicopedagogia"
+  | "fonoaudiologia"
+  | "nutricao"
+  | "integrativas";
+
+/** Áreas que usam o painel de sessão terapêutica (PsicoPanel). */
+export const PSICO_FAMILY: SpecialtyKey[] = ["psicologia", "neuropsicologia", "psicopedagogia"];
+
+export function isPsicoFamily(key: SpecialtyKey | string | null | undefined): boolean {
+  return PSICO_FAMILY.includes(String(key || "") as SpecialtyKey);
+}
 
 export interface SpecialtyMeta {
   key: SpecialtyKey;
@@ -80,6 +97,96 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyMeta> = {
     extraDocKind: "relatorio_fisio",
     extraDocLabel: "Relatório Fisio",
   },
+  psicologia: {
+    key: "psicologia",
+    label: "Psicologia / Terapia",
+    shortLabel: "Psico",
+    cboDefault: "2515-10",
+    council: "CRP",
+    usesBodyMap: false,
+    description: "Evolução de sessão terapêutica: demanda, observação clínica, humor 0–10, sinal de risco, abordagem e combinados entre sessões.",
+    soapLabels: {
+      s: "Demanda e relato do paciente na sessão",
+      o: "Observação clínica (humor, afeto, comportamento, discurso)",
+      a: "Compreensão / hipótese clínica",
+      p: "Intervenções da sessão e combinados até a próxima",
+    },
+  },
+  neuropsicologia: {
+    key: "neuropsicologia",
+    label: "Neuropsicologia",
+    shortLabel: "Neuropsi",
+    cboDefault: "2515-45",
+    council: "CRP",
+    usesBodyMap: false,
+    description: "Avaliação e reabilitação neuropsicológica: queixa cognitiva, instrumentos aplicados, achados e plano.",
+    soapLabels: {
+      s: "Queixa cognitiva / comportamental e história",
+      o: "Instrumentos aplicados e observação do desempenho",
+      a: "Hipótese / síntese neuropsicológica",
+      p: "Próximas etapas da avaliação ou plano de reabilitação",
+    },
+  },
+  psicopedagogia: {
+    key: "psicopedagogia",
+    label: "Psicopedagogia",
+    shortLabel: "Psicoped",
+    cboDefault: "2394-25",
+    council: "",
+    usesBodyMap: false,
+    description: "Avaliação e intervenção psicopedagógica: queixa de aprendizagem, instrumentos, observações e plano de intervenção.",
+    soapLabels: {
+      s: "Queixa escolar / de aprendizagem (família, escola, paciente)",
+      o: "Observação, atividades e instrumentos aplicados",
+      a: "Hipótese psicopedagógica",
+      p: "Plano de intervenção e orientações à família e à escola",
+    },
+  },
+  fonoaudiologia: {
+    key: "fonoaudiologia",
+    label: "Fonoaudiologia",
+    shortLabel: "Fono",
+    cboDefault: "2238-10",
+    council: "CRFa",
+    usesBodyMap: false,
+    description: "Avaliação e evolução fonoaudiológica: linguagem, fala, voz, audição, motricidade orofacial e deglutição.",
+    soapLabels: {
+      s: "Queixa fonoaudiológica e história",
+      o: "Avaliação (linguagem, fala, voz, audição, motricidade orofacial, deglutição)",
+      a: "Diagnóstico / hipótese fonoaudiológica",
+      p: "Conduta, exercícios e orientações para casa",
+    },
+  },
+  nutricao: {
+    key: "nutricao",
+    label: "Nutrição",
+    shortLabel: "Nutri",
+    cboDefault: "2237-10",
+    council: "CRN",
+    usesBodyMap: false,
+    description: "Consulta nutricional: hábitos e recordatório alimentar, antropometria, diagnóstico nutricional e plano alimentar.",
+    soapLabels: {
+      s: "Queixa, objetivos, hábitos e recordatório alimentar",
+      o: "Antropometria (peso, altura, IMC, circunferências) e exames",
+      a: "Diagnóstico nutricional",
+      p: "Plano alimentar, metas e retorno",
+    },
+  },
+  integrativas: {
+    key: "integrativas",
+    label: "Terapias Integrativas",
+    shortLabel: "Integrativas",
+    cboDefault: "3221-25",
+    council: "",
+    usesBodyMap: true,
+    description: "Acupuntura, massoterapia, aromaterapia e outras práticas integrativas: queixa, técnica aplicada e resposta.",
+    soapLabels: {
+      s: "Queixa e objetivo da sessão",
+      o: "Avaliação e regiões trabalhadas",
+      a: "Percepção do terapeuta",
+      p: "Técnica aplicada, resposta e próxima sessão",
+    },
+  },
 };
 
 export const SPECIALTY_LIST: SpecialtyMeta[] = [
@@ -87,6 +194,12 @@ export const SPECIALTY_LIST: SpecialtyMeta[] = [
   SPECIALTIES.cardiologia,
   SPECIALTIES.odontologia,
   SPECIALTIES.fisioterapia,
+  SPECIALTIES.psicologia,
+  SPECIALTIES.neuropsicologia,
+  SPECIALTIES.psicopedagogia,
+  SPECIALTIES.fonoaudiologia,
+  SPECIALTIES.nutricao,
+  SPECIALTIES.integrativas,
 ];
 
 export function detectSpecialtyKey(
@@ -96,13 +209,20 @@ export function detectSpecialtyKey(
   cboCode?: string | null,
 ): SpecialtyKey {
   const k = String(explicitKey || "").trim().toLowerCase();
-  if (k === "cardiologia" || k === "odontologia" || k === "fisioterapia" || k === "geral") {
-    return k;
+  if (Object.prototype.hasOwnProperty.call(SPECIALTIES, k)) {
+    return k as SpecialtyKey;
   }
+  // Mesma regra de specialtyFromCbo (server/cbo.mjs).
   const cbo = String(cboCode || "").replace(/\D/g, "");
   if (cbo.startsWith("2232")) return "odontologia";
   if (cbo.startsWith("2236")) return "fisioterapia";
   if (cbo === "225120") return "cardiologia";
+  if (cbo === "251545") return "neuropsicologia";
+  if (cbo.startsWith("2515")) return "psicologia";
+  if (cbo === "239425") return "psicopedagogia";
+  if (cbo.startsWith("2238")) return "fonoaudiologia";
+  if (cbo.startsWith("2237")) return "nutricao";
+  if (cbo.startsWith("3221")) return "integrativas";
   const haystack = `${professionalRole || ""} ${clinicSpecialty || ""}`
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -115,6 +235,24 @@ export function detectSpecialtyKey(
   }
   if (/fisio|pilates|osteopat|quiroprax|reabilit|crefito\b/.test(haystack)) {
     return "fisioterapia";
+  }
+  if (/neuropsic/.test(haystack)) {
+    return "neuropsicologia";
+  }
+  if (/psicopedag/.test(haystack)) {
+    return "psicopedagogia";
+  }
+  if (/fonoaud|\bfono\b|crfa\b/.test(haystack)) {
+    return "fonoaudiologia";
+  }
+  if (/nutricionist|\bnutricao\b|dietist|\bcrn\b/.test(haystack)) {
+    return "nutricao";
+  }
+  if (/acupunt|massoterap|aromaterap|reiki|holistic|integrativ|constelac|laserterap|harmonizacao energetica/.test(haystack)) {
+    return "integrativas";
+  }
+  if (/psicolog|psicoterap|psicanal|terapeut|terapia|\bcrp\b|saude mental/.test(haystack)) {
+    return "psicologia";
   }
   return "geral";
 }
@@ -366,7 +504,61 @@ export const FISIO_TESTES_PRESETS = [
   "FABER / Patrick",
 ];
 
-export type SpecialtyData = OdontoData | CardioData | FisioData | Record<string, unknown>;
+// ---------------- PSICOLOGIA / TERAPIA ----------------
+
+export type PsicoRisco = "sem" | "baixo" | "moderado" | "alto";
+
+export interface PsicoData {
+  sessaoAtual?: number;
+  modalidade?: "individual" | "casal" | "familia" | "grupo";
+  abordagem?: string;
+  humor?: number | null;
+  risco?: PsicoRisco;
+  riscoObs?: string;
+  temas?: string[];
+  instrumentos?: string;
+  tarefas?: string;
+}
+
+export const PSICO_ABORDAGENS = [
+  "TCC (Cognitivo-Comportamental)",
+  "Psicanálise",
+  "Fenomenológico-Existencial",
+  "Humanista / Centrada na Pessoa",
+  "Gestalt-terapia",
+  "Sistêmica",
+  "Análise do Comportamento",
+  "Junguiana",
+  "EMDR",
+  "Terapia do Esquema",
+  "ACT / DBT",
+  "Integrativa",
+];
+
+export const PSICO_TEMAS = [
+  "Ansiedade",
+  "Estresse",
+  "Humor deprimido",
+  "Autoestima",
+  "Relacionamentos",
+  "Conflitos familiares",
+  "Luto",
+  "Trauma",
+  "Burnout / trabalho",
+  "Autoconhecimento",
+  "Tomada de decisão",
+  "Sono",
+  "Aprendizagem",
+];
+
+export const PSICO_RISCO_META: Record<PsicoRisco, { label: string; tone: "ok" | "warn" | "err" }> = {
+  sem: { label: "Sem sinais de risco", tone: "ok" },
+  baixo: { label: "Risco baixo", tone: "ok" },
+  moderado: { label: "Risco moderado", tone: "warn" },
+  alto: { label: "Risco alto", tone: "err" },
+};
+
+export type SpecialtyData = OdontoData | CardioData | FisioData | PsicoData | Record<string, unknown>;
 
 export function hasSpecialtyContent(key: SpecialtyKey, data: SpecialtyData | undefined | null): boolean {
   if (!data || typeof data !== "object" || key === "geral") return false;
@@ -384,6 +576,13 @@ export function hasSpecialtyContent(key: SpecialtyKey, data: SpecialtyData | und
       d.lipidios?.ldl || d.lipidios?.ct ||
       calcChadsVasc(d.chads).score > 0 || calcHasBled(d.hasbled).score > 0 ||
       d.riscoCirurgico?.asa || d.riscoCirurgico?.parecer,
+    );
+  }
+  if (isPsicoFamily(key)) {
+    const d = data as PsicoData;
+    return Boolean(
+      d.sessaoAtual || d.abordagem || (d.humor !== null && d.humor !== undefined) || d.risco || d.riscoObs ||
+      (d.temas && d.temas.length > 0) || d.instrumentos || d.tarefas,
     );
   }
   if (key === "fisioterapia") {
@@ -490,6 +689,20 @@ export function summarizeSpecialtyLines(key: SpecialtyKey, data: SpecialtyData |
     if (d.condutas?.length) {
       lines.push(`Condutas: ${d.condutas.join(", ")}`);
     }
+  }
+
+  if (isPsicoFamily(key)) {
+    const d = data as PsicoData;
+    const head: string[] = [];
+    if (d.sessaoAtual) head.push(`Sessão ${d.sessaoAtual}`);
+    if (d.modalidade && d.modalidade !== "individual") head.push(`Atendimento ${d.modalidade === "familia" ? "família" : d.modalidade}`);
+    if (d.abordagem) head.push(d.abordagem);
+    if (d.humor !== null && d.humor !== undefined) head.push(`Humor ${d.humor}/10`);
+    if (head.length) lines.push(head.join(" · "));
+    if (d.risco) lines.push(`Avaliação de risco: ${PSICO_RISCO_META[d.risco]?.label || d.risco}${d.riscoObs ? ` — ${d.riscoObs}` : ""}`);
+    if (d.temas?.length) lines.push(`Temas: ${d.temas.join(", ")}`);
+    if (d.instrumentos) lines.push(`Instrumentos: ${d.instrumentos}`);
+    if (d.tarefas) lines.push(`Combinados até a próxima: ${d.tarefas}`);
   }
 
   return lines;

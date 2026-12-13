@@ -1,6 +1,8 @@
 /**
- * CBOs liberados no cadastro de profissional (por enquanto: médicos, dentistas
- * e fisioterapeutas). Códigos da tabela oficial usada pelo SIA/SUS (BDSIA,
+ * CBOs liberados no cadastro de profissional: médicos, dentistas,
+ * fisioterapeutas e as áreas de saúde mental e multidisciplinares (psicologia,
+ * neuropsicologia, psicopedagogia, fonoaudiologia, nutrição e terapias
+ * integrativas). Códigos da tabela oficial usada pelo SIA/SUS (BDSIA,
  * sus_cbos); nomes completos da CBO, porque a tabela do SUS corta em 40
  * letras e sem acento. Fica no código para o cadastro funcionar mesmo antes de
  * baixar a base SUS.
@@ -112,4 +114,38 @@ export const CBOS_LIBERADOS = [
   ["223650", "Fisioterapeuta acupunturista", "fisio"],
   ["223655", "Fisioterapeuta esportivo", "fisio"],
   ["223660", "Fisioterapeuta do trabalho", "fisio"],
+
+  // Psicólogos (família 2515): ficha de psicologia / terapia
+  ["251505", "Psicólogo educacional", "psicologo"],
+  ["251510", "Psicólogo clínico", "psicologo"],
+  ["251515", "Psicólogo do esporte", "psicologo"],
+  ["251520", "Psicólogo hospitalar", "psicologo"],
+  ["251525", "Psicólogo jurídico", "psicologo"],
+  ["251530", "Psicólogo social", "psicologo"],
+  ["251535", "Psicólogo do trânsito", "psicologo"],
+  ["251540", "Psicólogo do trabalho", "psicologo"],
+  ["251545", "Neuropsicólogo", "psicologo"],
+  ["251550", "Psicanalista", "psicologo"],
+  ["251555", "Psicólogo acupunturista", "psicologo"],
+
+  // Psicopedagogos (2394-25): ficha de psicopedagogia
+  ["239425", "Psicopedagogo", "psicopedagogo"],
+
+  // Fonoaudiólogos (família 2238): ficha de fonoaudiologia
+  ["223810", "Fonoaudiólogo geral", "fono"],
+  ["223815", "Fonoaudiólogo educacional", "fono"],
+  ["223820", "Fonoaudiólogo em audiologia", "fono"],
+  ["223825", "Fonoaudiólogo em disfagia", "fono"],
+  ["223830", "Fonoaudiólogo em linguagem", "fono"],
+  ["223835", "Fonoaudiólogo em motricidade orofacial", "fono"],
+  ["223845", "Fonoaudiólogo em voz", "fono"],
+
+  // Nutricionistas (família 2237): ficha de nutrição
+  ["223710", "Nutricionista", "nutri"],
+
+  // Terapias integrativas (família 3221): ficha de terapias integrativas
+  ["322105", "Técnico em acupuntura", "integrativo"],
+  ["322115", "Técnico em quiropraxia", "integrativo"],
+  ["322120", "Massoterapeuta", "integrativo"],
+  ["322125", "Terapeuta holístico", "integrativo"],
 ];

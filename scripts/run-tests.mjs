@@ -1876,6 +1876,29 @@ try {
     assert.equal(rFisio.status, 201, JSON.stringify(rFisio.json));
     assert.equal(rFisio.json.note.specialtyKey, "fisioterapia");
     assert.equal(rFisio.json.note.specialtyData.evaDor, 4);
+
+    // Sessão de psicologia/terapia: a ficha própria fica gravada (não vira "geral").
+    const rPsico = await httpJson(`/api/admin/patients/${patientId}/notes`, {
+      method: "POST",
+      headers: H,
+      body: JSON.stringify({
+        specialtyKey: "psicologia",
+        subjective: "Relata semana com menos crises de ansiedade.",
+        specialtyData: { sessaoAtual: 5, abordagem: "TCC (Cognitivo-Comportamental)", humor: 6, risco: "sem", temas: ["Ansiedade"] },
+      }),
+    });
+    assert.equal(rPsico.status, 201, JSON.stringify(rPsico.json));
+    assert.equal(rPsico.json.note.specialtyKey, "psicologia");
+    assert.equal(rPsico.json.note.specialtyData.humor, 6);
+    for (const key of ["neuropsicologia", "psicopedagogia", "fonoaudiologia", "nutricao", "integrativas"]) {
+      const r = await httpJson(`/api/admin/patients/${patientId}/notes`, {
+        method: "POST",
+        headers: H,
+        body: JSON.stringify({ specialtyKey: key, subjective: `Evolução de ${key}` }),
+      });
+      assert.equal(r.status, 201, JSON.stringify(r.json));
+      assert.equal(r.json.note.specialtyKey, key, `${key} guarda a própria ficha`);
+    }
   });
 
   await test("Prontuario: evolucao guarda o mapa do corpo e a receita (campo drug do painel)", async () => {
@@ -2265,11 +2288,11 @@ try {
     assert.equal(rec.status, 201);
     assert.equal(rec.json.professionalId, null);
 
-    // Cadastro profissional: só CBO da lista liberada (médicos, dentistas, fisioterapeutas) + CPF/CNS/conselho/INE.
+    // Cadastro profissional: só CBO da lista liberada (médicos, dentistas, fisioterapeutas, psicologia e áreas multidisciplinares) + CPF/CNS/conselho/INE.
     const cbos = await httpJson("/api/admin/cbos", { headers: H });
     assert.equal(cbos.status, 200);
-    assert.deepEqual(cbos.json.grupos.map((g) => g.id), ["medico", "dentista", "fisio"]);
-    assert.equal(cbos.json.grupos.reduce((n, g) => n + g.cbos.length, 0), 98);
+    assert.deepEqual(cbos.json.grupos.map((g) => g.id), ["medico", "dentista", "fisio", "psicologo", "psicopedagogo", "fono", "nutri", "integrativo"]);
+    assert.equal(cbos.json.grupos.reduce((n, g) => n + g.cbos.length, 0), 122);
     assert.ok(cbos.json.grupos[1].cbos.some((c) => c.codigo === "2232B1"), "CBO do SUS com letra");
     const novoProf = (extra) => httpJson("/api/admin/acessos", {
       method: "POST",
@@ -2317,6 +2340,25 @@ try {
     assert.equal(db.prepare("SELECT specialty_key FROM professionals WHERE id = ?").get(den.id).specialty_key, "geral");
     await httpJson(`/api/admin/studio/professionals/${den.id}`, { method: "PUT", headers: H, body: JSON.stringify({ cboCode: "2236-05" }) });
     assert.equal(db.prepare("SELECT specialty_key FROM professionals WHERE id = ?").get(den.id).specialty_key, "fisioterapia");
+    // Psicólogo entra e abre a ficha de psicologia/terapia (CRP); neuropsicólogo tem a sua.
+    const psicologa = await novoProf({ cboCode: "2515-10", councilUf: "SP", councilNumber: "06/123456" });
+    assert.equal(psicologa.status, 201, JSON.stringify(psicologa.json));
+    const psi = db.prepare("SELECT * FROM professionals WHERE id = ?").get(psicologa.json.professionalId);
+    assert.equal(psi.specialty_key, "psicologia");
+    assert.equal(psi.council, "CRP");
+    const neuro = await httpJson(`/api/admin/profissionais/${psi.id}/dados`, { method: "PUT", headers: H, body: JSON.stringify({ cboCode: "2515-45" }) });
+    assert.equal(neuro.json.professional.specialtyKey, "neuropsicologia");
+    const fono = await novoProf({ cboCode: "2238-10", council: "crfa" });
+    assert.equal(fono.status, 201, JSON.stringify(fono.json));
+    const fonoRow = db.prepare("SELECT specialty_key, council FROM professionals WHERE id = ?").get(fono.json.professionalId);
+    assert.equal(fonoRow.specialty_key, "fonoaudiologia");
+    assert.equal(fonoRow.council, "CRFa", "conselho na grafia oficial");
+    const psicoped = await novoProf({ cboCode: "2394-25" });
+    assert.equal(db.prepare("SELECT specialty_key FROM professionals WHERE id = ?").get(psicoped.json.professionalId).specialty_key, "psicopedagogia");
+    const nutri = await novoProf({ cboCode: "2237-10" });
+    assert.equal(db.prepare("SELECT specialty_key, council FROM professionals WHERE id = ?").get(nutri.json.professionalId).council, "CRN");
+    const massoterapeuta = await novoProf({ cboCode: "3221-20" });
+    assert.equal(db.prepare("SELECT specialty_key FROM professionals WHERE id = ?").get(massoterapeuta.json.professionalId).specialty_key, "integrativas");
     const listaAcessos = await httpJson("/api/admin/acessos", { headers: H });
     const naLista = listaAcessos.json.professionals.find((p) => p.id === den.id);
     assert.equal(naLista.cboDescricao, "Fisioterapeuta geral");

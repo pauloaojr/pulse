@@ -9,6 +9,11 @@ export const CBO_GRUPOS = [
   { id: "medico", label: "Médicos", conselho: "CRM", prontuario: "Prontuário médico (SOAP, corpo 3D, CID-10)" },
   { id: "dentista", label: "Dentistas", conselho: "CRO", prontuario: "Odontograma (arcada 3D, faces e plano por dente)" },
   { id: "fisio", label: "Fisioterapeutas", conselho: "CREFITO", prontuario: "Fisioterapia (EVA, goniometria, força e sessões)" },
+  { id: "psicologo", label: "Psicólogos", conselho: "CRP", prontuario: "Psicologia / Terapia (sessão, humor, risco e plano terapêutico)" },
+  { id: "psicopedagogo", label: "Psicopedagogos", conselho: "", prontuario: "Psicopedagogia (sessão, instrumentos e plano de intervenção)" },
+  { id: "fono", label: "Fonoaudiólogos", conselho: "CRFa", prontuario: "Fonoaudiologia (avaliação e evolução)" },
+  { id: "nutri", label: "Nutricionistas", conselho: "CRN", prontuario: "Nutrição (avaliação e plano alimentar)" },
+  { id: "integrativo", label: "Terapias integrativas", conselho: "", prontuario: "Terapias integrativas (queixa, técnica aplicada e resposta)" },
 ];
 
 const LIBERADOS = new Map(CBOS_LIBERADOS.map(([codigo, descricao, grupo]) => [codigo, { codigo, descricao, grupo }]));
@@ -30,20 +35,29 @@ export function isOfficialCbo(value) {
   }
 }
 
-/** Só os CBOs liberados no cadastro (médicos, dentistas e fisioterapeutas). */
+/** Só os CBOs liberados no cadastro (ver CBO_GRUPOS). */
 export function isAllowedCbo(value) {
   return LIBERADOS.has(normalizeCbo(value));
 }
 
 /**
  * Ficha do prontuário que o CBO abre. Regra única para cadastro, Estúdio e primeiro acesso.
- * Dentista: odontograma. Fisioterapeuta: fisioterapia. Cardiologista: painel de cardio. Outros médicos: SOAP geral.
+ * Dentista: odontograma. Fisioterapeuta: fisioterapia. Cardiologista: painel de cardio.
+ * Psicólogo: psicologia (neuropsicólogo: neuropsicologia). Psicopedagogo, fonoaudiólogo,
+ * nutricionista e terapias integrativas: ficha própria. Outros médicos: SOAP geral.
+ * Manter igual à migração de specialty_key em db.mjs e a detectSpecialtyKey (src/lib/especialidades.ts).
  */
 export function specialtyFromCbo(value) {
   const code = normalizeCbo(value);
   if (code.startsWith("2232")) return "odontologia";
   if (code.startsWith("2236")) return "fisioterapia";
   if (code === "225120") return "cardiologia";
+  if (code === "251545") return "neuropsicologia";
+  if (code.startsWith("2515")) return "psicologia";
+  if (code === "239425") return "psicopedagogia";
+  if (code.startsWith("2238")) return "fonoaudiologia";
+  if (code.startsWith("2237")) return "nutricao";
+  if (code.startsWith("3221")) return "integrativas";
   return "geral";
 }
 
@@ -62,7 +76,7 @@ export function listarCbosLiberados() {
 }
 
 export const CBO_FORA_DA_LISTA =
-  "Por enquanto o Pulso cadastra médicos, dentistas e fisioterapeutas. Escolha o CBO na lista.";
+  "O Pulso cadastra médicos, dentistas, fisioterapeutas, psicólogos, psicopedagogos, fonoaudiólogos, nutricionistas e terapeutas integrativos. Escolha o CBO na lista.";
 
 export function formatCbo(value) {
   const code = normalizeCbo(value);

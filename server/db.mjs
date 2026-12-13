@@ -566,8 +566,16 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
       WHEN replace(cbo_code, '-', '') LIKE '2232%' THEN 'odontologia'
       WHEN replace(cbo_code, '-', '') LIKE '2236%' THEN 'fisioterapia'
       WHEN replace(cbo_code, '-', '') = '225120' THEN 'cardiologia'
+      WHEN replace(cbo_code, '-', '') = '251545' THEN 'neuropsicologia'
+      WHEN replace(cbo_code, '-', '') LIKE '2515%' THEN 'psicologia'
+      WHEN replace(cbo_code, '-', '') = '239425' THEN 'psicopedagogia'
+      WHEN replace(cbo_code, '-', '') LIKE '2238%' THEN 'fonoaudiologia'
+      WHEN replace(cbo_code, '-', '') LIKE '2237%' THEN 'nutricao'
+      WHEN replace(cbo_code, '-', '') LIKE '3221%' THEN 'integrativas'
       ELSE 'geral' END
     WHERE replace(cbo_code, '-', '') LIKE '225%' OR replace(cbo_code, '-', '') LIKE '2232%' OR replace(cbo_code, '-', '') LIKE '2236%'
+       OR replace(cbo_code, '-', '') LIKE '2515%' OR replace(cbo_code, '-', '') = '239425' OR replace(cbo_code, '-', '') LIKE '2238%'
+       OR replace(cbo_code, '-', '') LIKE '2237%' OR replace(cbo_code, '-', '') LIKE '3221%'
   `);
   ensureColumn(db, "clinical_notes", "status", "TEXT NOT NULL DEFAULT 'finalized'");
   ensureColumn(db, "clinical_notes", "signed_at", "TEXT DEFAULT NULL");

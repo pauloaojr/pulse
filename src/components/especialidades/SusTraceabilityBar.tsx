@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
 import { api, formatCurrency } from "../../lib/api";
-import type { CardioData, FisioData, OdontoData, SpecialtyData, SpecialtyKey } from "../../lib/especialidades";
+import { isPsicoFamily, type CardioData, type FisioData, type OdontoData, type PsicoData, type SpecialtyData, type SpecialtyKey } from "../../lib/especialidades";
 
 export interface SusCheckItem {
   code: string;
@@ -131,6 +131,12 @@ export const SusTraceabilityBar: React.FC<{
       const f = specialtyData as FisioData;
       items.push({ label: "Sessão / Dor (EVA)", ok: Boolean(f.sessaoAtual || typeof f.evaDor === "number") });
       items.push({ label: "Condutas aplicadas", ok: Boolean((f.condutas && f.condutas.length > 0) || soap.plan.trim()) });
+    } else if (isPsicoFamily(specialtyKey)) {
+      const ps = specialtyData as PsicoData;
+      items.push({ label: "Demanda / relato", ok: Boolean(soap.subjective.trim()) });
+      items.push({ label: "Observação clínica", ok: Boolean(soap.objective.trim() || typeof ps.humor === "number") });
+      items.push({ label: "Avaliação de risco", ok: Boolean(ps.risco) });
+      items.push({ label: "Intervenções / combinados", ok: Boolean(soap.plan.trim() || ps.tarefas) });
     } else {
       items.push({ label: "Queixa / Exame", ok: Boolean(soap.subjective.trim() || soap.objective.trim()) });
       items.push({ label: "Avaliação / CID", ok: Boolean(cidCode || soap.assessment.trim()) });

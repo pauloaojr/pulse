@@ -1,5 +1,5 @@
 import React from "react";
-import { Dumbbell, HeartPulse, Smile, Stethoscope } from "lucide-react";
+import { Apple, BookOpen, Brain, Dumbbell, HeartPulse, Leaf, MessageCircle, Puzzle, Smile, Stethoscope } from "lucide-react";
 import {
   SPECIALTIES,
   summarizeSpecialtyLines,
@@ -13,6 +13,12 @@ const ICONS: Record<SpecialtyKey, React.ComponentType<{ size?: number }>> = {
   cardiologia: HeartPulse,
   odontologia: Smile,
   fisioterapia: Dumbbell,
+  psicologia: Brain,
+  neuropsicologia: Puzzle,
+  psicopedagogia: BookOpen,
+  fonoaudiologia: MessageCircle,
+  nutricao: Apple,
+  integrativas: Leaf,
 };
 
 export const SpecialtySummary: React.FC<{

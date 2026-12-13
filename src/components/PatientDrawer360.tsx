@@ -37,6 +37,7 @@ import { DocumentoClinico, type DocPrescriptionItem } from "./DocumentoClinico";
 import { OdontogramaPanel } from "./especialidades/OdontogramaPanel";
 import { CardioPanel, type CardioHistoryPoint } from "./especialidades/CardioPanel";
 import { FisioPanel } from "./especialidades/FisioPanel";
+import { PsicoPanel } from "./especialidades/PsicoPanel";
 import { SpecialtySummary } from "./especialidades/SpecialtySummary";
 import { SusTraceabilityBar, type SusValidationState } from "./especialidades/SusTraceabilityBar";
 import { ProtocolosPanel } from "./especialidades/ProtocolosPanel";
@@ -47,9 +48,11 @@ import {
   SPECIALTIES,
   detectSpecialtyKey,
   hasSpecialtyContent,
+  isPsicoFamily,
   type CardioData,
   type FisioData,
   type OdontoData,
+  type PsicoData,
   type SpecialtyData,
   type SpecialtyKey,
   type ToothEntry,
@@ -439,6 +442,21 @@ export const PatientDrawer360: React.FC<{
         if (lastFisio?.sessaoAtual) {
           setSpecialtyData((prev) =>
             Object.keys(prev).length ? prev : { sessaoAtual: lastFisio.sessaoAtual! + 1, totalSessoes: lastFisio.totalSessoes },
+          );
+        }
+      }
+      if (isPsicoFamily(detected)) {
+        // Próxima sessão já vem numerada e com a mesma abordagem/modalidade da última.
+        const lastPsico = (res.notes || []).find((n) => n.specialtyKey === detected)?.specialtyData as PsicoData | undefined;
+        if (lastPsico?.sessaoAtual || lastPsico?.abordagem) {
+          setSpecialtyData((prev) =>
+            Object.keys(prev).length
+              ? prev
+              : {
+                  sessaoAtual: lastPsico.sessaoAtual ? lastPsico.sessaoAtual + 1 : undefined,
+                  abordagem: lastPsico.abordagem,
+                  modalidade: lastPsico.modalidade,
+                },
           );
         }
       }
@@ -1498,7 +1516,10 @@ export const PatientDrawer360: React.FC<{
                       <div className="esp-cbo-banner">
                         <div className="esp-cbo-badge">
                           <span className="esp-cbo-code">CBO {activeCbo || SPECIALTIES[specialtyKey].cboDefault}</span>
-                          <span>Prontuário de {SPECIALTIES[specialtyKey].label} ({SPECIALTIES[specialtyKey].council})</span>
+                          <span>
+                            Prontuário de {SPECIALTIES[specialtyKey].label}
+                            {SPECIALTIES[specialtyKey].council ? ` (${SPECIALTIES[specialtyKey].council})` : ""}
+                          </span>
                         </div>
                         <span className="esp-card-sub">
                           Ficha exclusiva do seu CBO · resumos de outros profissionais na Folha de rosto
@@ -1570,6 +1591,19 @@ export const PatientDrawer360: React.FC<{
                             const fisioNotes = (data?.notes || []).filter((n) => n.specialtyKey === "fisioterapia");
                             const oldest = fisioNotes[fisioNotes.length - 1]?.specialtyData as FisioData | undefined;
                             return typeof oldest?.evaDor === "number" ? oldest.evaDor : null;
+                          })()}
+                        />
+                      )}
+
+                      {isPsicoFamily(specialtyKey) && (
+                        <PsicoPanel
+                          specialtyKey={specialtyKey}
+                          value={specialtyData as PsicoData}
+                          onChange={(next) => setSpecialtyData(next)}
+                          firstSessionHumor={(() => {
+                            const psicoNotes = (data?.notes || []).filter((n) => n.specialtyKey === specialtyKey);
+                            const oldest = psicoNotes[psicoNotes.length - 1]?.specialtyData as PsicoData | undefined;
+                            return typeof oldest?.humor === "number" ? oldest.humor : null;
                           })()}
                         />
                       )}

@@ -2728,7 +2728,7 @@ export const api = {
 };
 
 export interface CboGrupo {
-  id: "medico" | "dentista" | "fisio";
+  id: "medico" | "dentista" | "fisio" | "psicologo" | "psicopedagogo" | "fono" | "nutri" | "integrativo";
   label: string;
   conselho: string;
   prontuario: string;

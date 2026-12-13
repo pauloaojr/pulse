@@ -274,7 +274,10 @@ function formatClinicBrief(clinic) {
   };
 }
 
-const SPECIALTY_KEYS = new Set(["geral", "cardiologia", "odontologia", "fisioterapia"]);
+const SPECIALTY_KEYS = new Set([
+  "geral", "cardiologia", "odontologia", "fisioterapia",
+  "psicologia", "neuropsicologia", "psicopedagogia", "fonoaudiologia", "nutricao", "integrativas",
+]);
 
 function sanitizeSpecialtyKey(raw) {
   const v = String(raw || "").trim().toLowerCase();

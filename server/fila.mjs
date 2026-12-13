@@ -949,7 +949,7 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
   // ------------------------------------------------------------------ Acessos da equipe
 
   const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
-  const CONSELHOS = ["CRM", "CRO", "CREFITO"];
+  const CONSELHOS = ["CRM", "CRO", "CREFITO", "CRP", "CRFa", "CRN"];
 
   /**
    * Dados do profissional para agenda, prontuário e BPA: CBO (só os liberados),
@@ -969,8 +969,9 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
       return { error: "Selecione o CBO do profissional.", code: "CBO_REQUIRED" };
     }
     if (has("council")) {
-      const c = String(body.council).trim().toUpperCase();
-      if (c && !CONSELHOS.includes(c)) return { error: "Conselho inválido (CRM, CRO ou CREFITO).", code: "INVALID_COUNCIL" };
+      const bruto = String(body.council).trim().toUpperCase();
+      const c = bruto ? CONSELHOS.find((x) => x.toUpperCase() === bruto) : "";
+      if (bruto && !c) return { error: "Conselho inválido (CRM, CRO, CREFITO, CRP, CRFa ou CRN).", code: "INVALID_COUNCIL" };
       set.council = c;
     }
     if (has("councilUf")) {
