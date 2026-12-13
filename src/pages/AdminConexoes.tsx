@@ -256,6 +256,7 @@ export const AdminConexoes: React.FC<{ context: AdminContextResponse }> = ({ con
           clinicId={context.clinic?.id}
           meId={context.user?.id}
           isOwner={context.clinics?.find((c) => c.id === context.clinic?.id)?.role === "owner"}
+          semSus={!String(context.clinic?.cnes || "").trim()}
           onNotice={flash}
         />
       </Bloco>

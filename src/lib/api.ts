@@ -127,6 +127,8 @@ export interface ClinicBrief {
   id: string;
   slug: string;
   name: string;
+  /** CNES do estabelecimento; vazio = clínica particular, sem faturamento SUS. */
+  cnes?: string;
   logoUrl?: string;
   specialty: string;
   tagline?: string;

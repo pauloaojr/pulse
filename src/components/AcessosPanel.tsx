@@ -31,8 +31,10 @@ export const AcessosPanel: React.FC<{
   clinicId?: string;
   meId?: string;
   isOwner?: boolean;
+  /** Clínica sem CNES não fatura SUS: esconde CNS/INE e os avisos de BPA (mesma regra do primeiro acesso). */
+  semSus?: boolean;
   onNotice: (tone: "ok" | "err", text: string) => void;
-}> = ({ clinicId, meId, isOwner = false, onNotice }) => {
+}> = ({ clinicId, meId, isOwner = false, semSus = false, onNotice }) => {
   const [members, setMembers] = useState<MemberAccess[] | null>(null);
   const [profs, setProfs] = useState<Prof[]>([]);
   const [draft, setDraft] = useState<Record<string, { accesses: Access[]; professionalId: string }>>({});
@@ -291,6 +293,7 @@ export const AcessosPanel: React.FC<{
 
       {novo && (
         <NovoFuncionario
+          semSus={semSus}
           profs={profs}
           isOwner={isOwner}
           onCancel={() => setNovo(false)}
@@ -324,7 +327,7 @@ export const AcessosPanel: React.FC<{
                       {m.totpEnabled ? "2FA ativo" : "Sem 2FA"}
                     </strong>
                   </span>
-                  {prof && <ProfLinha prof={prof} />}
+                  {prof && <ProfLinha prof={prof} semSus={semSus} />}
                 </span>
                 <div className="ac-chips" role="group" aria-label={`Equipes de ${m.name}`}>
                   {ORDER.map((a) => {
@@ -460,6 +463,7 @@ export const AcessosPanel: React.FC<{
 
               {aberta === "dados" && !prof && precisaDados(m) && (
                 <ProfEditor
+                  semSus={semSus}
                   titulo={`Cadastro de ${primeiro(m.name)} na agenda`}
                   onCancel={() => setAcao(null)}
                   salvar={(dados) => salvar(m, dados)}
@@ -468,6 +472,7 @@ export const AcessosPanel: React.FC<{
 
               {aberta === "dados" && prof && (
                 <ProfEditor
+                  semSus={semSus}
                   prof={prof}
                   titulo={`Dados profissionais de ${primeiro(m.name)}`}
                   onCancel={() => setAcao(null)}
@@ -789,7 +794,7 @@ export const AcessosPanel: React.FC<{
 };
 
 /** Linha curta embaixo do nome: CBO, conselho e se já dá para entrar no BPA. */
-const ProfLinha: React.FC<{ prof: Prof }> = ({ prof }) => {
+const ProfLinha: React.FC<{ prof: Prof; semSus?: boolean }> = ({ prof, semSus = false }) => {
   const faltas = faltasBpa(dadosDe(prof));
   return (
     <span className="ac-prof-line">
@@ -801,8 +806,12 @@ const ProfLinha: React.FC<{ prof: Prof }> = ({ prof }) => {
         <>Sem CBO da lista</>
       )}
       {prof.registry ? ` · ${prof.registry}` : ""}
-      {" · "}
-      <strong className={faltas.length ? "is-warn" : "is-ok"}>{faltas.length ? `BPA: falta ${faltas.join(" e ")}` : "BPA ok"}</strong>
+      {!semSus && (
+        <>
+          {" · "}
+          <strong className={faltas.length ? "is-warn" : "is-ok"}>{faltas.length ? `BPA: falta ${faltas.join(" e ")}` : "BPA ok"}</strong>
+        </>
+      )}
     </span>
   );
 };
@@ -813,7 +822,8 @@ const ProfEditor: React.FC<{
   titulo: string;
   onCancel: () => void;
   salvar: (dados: DadosProfissionalInput) => Promise<void>;
-}> = ({ prof, titulo, onCancel, salvar }) => {
+  semSus?: boolean;
+}> = ({ prof, titulo, onCancel, salvar, semSus = false }) => {
   const [dados, setDados] = useState<DadosProfissionalInput>(() => dadosDe(prof));
   const [busy, setBusy] = useState(false);
   return (
@@ -833,7 +843,7 @@ const ProfEditor: React.FC<{
       {prof && !prof.cboLiberado && prof.cboCode && (
         <p className="field-hint">O CBO atual ({prof.cboCode}) não está na lista de agora. Escolha um para continuar.</p>
       )}
-      <DadosProfissional idPrefix={`pe-${prof?.id || "novo"}`} value={dados} onChange={setDados} />
+      <DadosProfissional idPrefix={`pe-${prof?.id || "novo"}`} value={dados} onChange={setDados} semSus={semSus} />
       <div className="ac-inline-row ac-novo-actions">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
           Cancelar
@@ -852,7 +862,8 @@ const NovoFuncionario: React.FC<{
   onCancel: () => void;
   onDone: (nome: string) => void | Promise<void>;
   onError: (text: string) => void;
-}> = ({ profs, isOwner, onCancel, onDone, onError }) => {
+  semSus?: boolean;
+}> = ({ profs, isOwner, onCancel, onDone, onError, semSus = false }) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState(() => gerarSenha());
@@ -939,7 +950,7 @@ const NovoFuncionario: React.FC<{
               </option>
             ))}
           </select>
-          <DadosProfissional idPrefix="nf" value={dados} onChange={setDados} />
+          <DadosProfissional idPrefix="nf" value={dados} onChange={setDados} semSus={semSus} />
           <span className="field-hint">A pessoa já aparece na agenda e no site. Foto, sala e horários você ajusta depois no Estúdio do Site.</span>
         </div>
       )}
