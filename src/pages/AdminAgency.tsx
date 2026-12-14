@@ -270,7 +270,7 @@ export const AdminAgency: React.FC<{
                     {isActive && <span className="badge badge-ok">Ativa</span>}
                   </div>
                   <div className="mono" style={{ fontSize: 12, color: "var(--tinta-2)" }}>
-                    /?clinic={c.slug}
+                    /c/{c.slug}
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {!isActive && onSelectClinic && (
@@ -283,7 +283,7 @@ export const AdminAgency: React.FC<{
                       </button>
                     )}
                     <a
-                      href={`/?clinic=${encodeURIComponent(c.slug)}`}
+                      href={`/c/${encodeURIComponent(c.slug)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-secondary btn-sm"

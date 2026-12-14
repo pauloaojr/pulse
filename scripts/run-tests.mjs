@@ -2893,6 +2893,14 @@ try {
       assert.equal(nova.status, 201, nova.text);
       const cid = nova.json.clinic.id;
       const JC = { ...J, "X-Clinic-Id": cid };
+      // Site raiz (sem apelido): a clínica de exemplo não é mais a vitrine quando existe clínica de verdade.
+      const raiz = await httpJson("/api/public/clinic");
+      assert.equal(raiz.status, 200, raiz.text);
+      assert.notEqual(raiz.json.clinic.slug, clinicA.slug, "raiz não mostra a clínica de exemplo");
+      assert.equal(db.prepare("SELECT COALESCE(exemplo, 0) AS e FROM clinics WHERE slug = ?").get(raiz.json.clinic.slug).e, 0);
+      // Com apelido, cada clínica abre o próprio site (botão Site da Agência e Estúdio).
+      const daNova = await httpJson(`/api/public/clinic/${encodeURIComponent(nova.json.clinic.slug)}`);
+      assert.equal(daNova.json.clinic.name, "Clínica Bem Viver");
       assert.equal(db.prepare("SELECT google_rating, google_reviews_count FROM clinics WHERE id = ?").get(cid).google_rating, 0, "clínica nova sem nota inventada");
       const st2 = await httpJson("/api/admin/primeiro-acesso", { headers: JC });
       assert.equal(st2.json.modo, "completar", JSON.stringify(st2.json));

@@ -160,7 +160,11 @@ function findClinicBySlugOrDefault(db, slug) {
   if (slug && slug !== "default") {
     return db.prepare("SELECT * FROM clinics WHERE slug = ? OR id = ? LIMIT 1").get(slug, slug);
   }
-  return db.prepare("SELECT * FROM clinics ORDER BY is_demo DESC, created_at ASC LIMIT 1").get();
+  // Sem apelido na URL: a primeira clínica de verdade. As de exemplo (Dra. Helena, OdontoPrime)
+  // só aparecem na raiz se não houver outra — mesma regra que o login usa para escolher a clínica.
+  const temExemplo = db.prepare("SELECT 1 FROM pragma_table_info('clinics') WHERE name = 'exemplo'").get();
+  const ordem = temExemplo ? "COALESCE(exemplo, 0) ASC, is_demo DESC, created_at ASC" : "is_demo DESC, created_at ASC";
+  return db.prepare(`SELECT * FROM clinics ORDER BY ${ordem} LIMIT 1`).get();
 }
 
 function getDayRule(professional, clinic, dateStr) {

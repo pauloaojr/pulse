@@ -143,7 +143,7 @@ export const AdminSiteStudio: React.FC<{
   };
 
   const slug = String(data?.clinic?.slug || context?.clinic?.slug || "dra-helena-vilar");
-  const previewUrl = `/?clinic=${encodeURIComponent(slug)}&v=${previewRev}`;
+  const previewUrl = `/c/${encodeURIComponent(slug)}?v=${previewRev}`;
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -172,7 +172,7 @@ export const AdminSiteStudio: React.FC<{
               <Smartphone size={14} /> 390px
             </button>
           </div>
-          <a href={`/?clinic=${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+          <a href={`/c/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
             <ExternalLink size={14} /> Abrir site
           </a>
         </div>

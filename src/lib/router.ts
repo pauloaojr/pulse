@@ -80,12 +80,14 @@ const ADMIN_SECTIONS: Record<string, AdminSection> = {
   "meu-perfil": "perfil",
 };
 
-export function parseRoute(pathname: string): AppRoute {
+export function parseRoute(pathname: string, search = ""): AppRoute {
   const clean = (pathname || "/").replace(/\/+$/, "") || "/";
   const parts = clean.split("/").filter(Boolean);
 
   if (parts.length === 0) {
-    return { kind: "landing", slug: null };
+    // Links antigos no formato /?clinic=<apelido> continuam abrindo o site da clínica certa.
+    const legado = new URLSearchParams(search || "").get("clinic");
+    return { kind: "landing", slug: legado && legado.trim() ? legado.trim() : null };
   }
 
   const [first, second] = parts;
@@ -147,5 +149,5 @@ export function useRoute(): { pathname: string; route: AppRoute } {
     };
   }, []);
 
-  return { pathname, route: parseRoute(pathname) };
+  return { pathname, route: parseRoute(pathname, typeof window !== "undefined" ? window.location.search : "") };
 }
