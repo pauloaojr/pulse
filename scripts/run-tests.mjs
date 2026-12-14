@@ -1819,6 +1819,27 @@ try {
     assert.equal(invalidClinicIds.json.code, "INVALID_CNES");
     assert.equal(db.prepare("SELECT cnes, cnpj FROM clinics WHERE id = ?").get(clinicA.id).cnpj, "11222333000181");
 
+    // Perguntas frequentes: tirar todas esconde a seção do site; salvar de novo traz de volta.
+    const faqsAntes = db.prepare("SELECT faqs_json, faqs_hidden FROM clinics WHERE id = ?").get(clinicA.id);
+    try {
+      const semFaq = await httpJson("/api/admin/studio/faqs", { method: "PUT", headers: H, body: JSON.stringify({ faqs: [] }) });
+      assert.equal(semFaq.status, 200, semFaq.text);
+      assert.equal(semFaq.json.faqsHidden, true);
+      const pubSem = await httpJson(`/api/public/clinic/${clinicA.slug}`);
+      assert.equal(pubSem.json.clinic.faqsHidden, true, "site esconde a seção");
+      assert.deepEqual(pubSem.json.clinic.faqs, []);
+      const umaFaq = await httpJson("/api/admin/studio/faqs", { method: "PUT", headers: H, body: JSON.stringify({ faqs: [{ q: "Atende online?", a: "Sim, por vídeo." }] }) });
+      assert.equal(umaFaq.json.faqsHidden, false);
+      const pubUma = await httpJson(`/api/public/clinic/${clinicA.slug}`);
+      assert.equal(pubUma.json.clinic.faqsHidden, false);
+      assert.equal(pubUma.json.clinic.faqs.length, 1);
+      assert.equal(pubUma.json.clinic.faqs[0].question, "Atende online?");
+      const studio = await httpJson("/api/admin/studio", { headers: H });
+      assert.equal(studio.json.clinic.faqs[0].answer, "Sim, por vídeo.", "editor recebe as perguntas salvas");
+    } finally {
+      db.prepare("UPDATE clinics SET faqs_json = ?, faqs_hidden = ? WHERE id = ?").run(faqsAntes.faqs_json, faqsAntes.faqs_hidden, clinicA.id);
+    }
+
     const apptRow = db.prepare("SELECT triage_token FROM appointments WHERE clinic_id = ? AND triage_token != '' AND starts_at >= ? ORDER BY starts_at LIMIT 1").get(clinicA.id, new Date().toISOString());
     if (apptRow?.triage_token) {
       const noConsent = await httpJson(`/api/public/triage/${apptRow.triage_token}`, {

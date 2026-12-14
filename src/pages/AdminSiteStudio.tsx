@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   ExternalLink,
   Monitor,
   Plus,
@@ -11,6 +13,7 @@ import { api, type AdminContextResponse } from "../lib/api";
 import { navigate } from "../lib/router";
 import { FotosDoSite } from "../components/FotosDoSite";
 import { CboPicker } from "../components/CboPicker";
+import { faqsPadrao, normalizarFaqs } from "../lib/faqs-padrao";
 
 type StudioTab = "identidade" | "fotos" | "pix" | "servicos" | "equipe" | "faqs";
 
@@ -77,6 +80,8 @@ export const AdminSiteStudio: React.FC<{
 
   const [newProf, setNewProf] = useState({ name: "", role: "", councilCode: "", cboCode: "", roomName: "Consultorio 03" });
   const [faqs, setFaqs] = useState<Array<{ q: string; a: string }>>([]);
+  /** "padrao" = a clínica nunca salvou: o editor mostra as perguntas padrão que já aparecem no site. */
+  const [faqsOrigem, setFaqsOrigem] = useState<"salvas" | "padrao" | "ocultas">("salvas");
 
   const loadStudio = useCallback(async () => {
     const res = (await api.growth.getStudio()) as unknown as StudioPayload;
@@ -101,7 +106,18 @@ export const AdminSiteStudio: React.FC<{
       depositPolicy: String(c.depositPolicy || ""),
       tvNotice: String(c.tvNotice || ""),
     });
-    setFaqs(Array.isArray(res.faqs) ? res.faqs : []);
+    const cf = (res.clinic || {}) as Record<string, unknown>;
+    const salvas = normalizarFaqs(cf.faqs);
+    if (salvas.length > 0) {
+      setFaqs(salvas);
+      setFaqsOrigem("salvas");
+    } else if (cf.faqsHidden) {
+      setFaqs([]);
+      setFaqsOrigem("ocultas");
+    } else {
+      setFaqs(faqsPadrao(String(cf.depositPolicy || "")));
+      setFaqsOrigem("padrao");
+    }
   }, []);
 
   useEffect(() => {
@@ -137,9 +153,18 @@ export const AdminSiteStudio: React.FC<{
   };
 
   const handleSaveFaqs = async () => {
-    await api.growth.updateStudioFaqs(faqs.filter((f) => f.q.trim() && f.a.trim()));
+    const validas = faqs.filter((f) => f.q.trim() && f.a.trim());
+    await api.growth.updateStudioFaqs(validas.map((f) => ({ q: f.q.trim(), a: f.a.trim() })));
     await loadStudio();
-    notifySaved("Perguntas frequentes salvas.");
+    notifySaved(validas.length ? "Perguntas frequentes salvas." : "Perguntas frequentes removidas: a seção não aparece mais no site.");
+  };
+
+  const moverFaq = (idx: number, delta: number) => {
+    const alvo = idx + delta;
+    if (alvo < 0 || alvo >= faqs.length) return;
+    const next = [...faqs];
+    [next[idx], next[alvo]] = [next[alvo], next[idx]];
+    setFaqs(next);
   };
 
   const slug = String(data?.clinic?.slug || context?.clinic?.slug || "dra-helena-vilar");
@@ -439,8 +464,58 @@ export const AdminSiteStudio: React.FC<{
 
           {tab === "faqs" && (
             <div style={{ display: "grid", gap: 10 }}>
+              {faqsOrigem === "padrao" && (
+                <p className="field-hint" style={{ margin: 0 }}>
+                  Estas são as perguntas padrão que aparecem hoje no site. Edite, remova ou acrescente e clique em Salvar.
+                </p>
+              )}
+              {faqsOrigem === "ocultas" && faqs.length === 0 && (
+                <p className="field-hint" style={{ margin: 0 }}>
+                  A seção de perguntas frequentes está escondida do site. Acrescente uma pergunta e salve para ela voltar.
+                </p>
+              )}
+              {faqs.length === 0 && faqsOrigem !== "ocultas" && (
+                <p className="field-hint" style={{ margin: 0 }}>
+                  Sem perguntas: ao salvar, a seção de perguntas frequentes deixa de aparecer no site.
+                </p>
+              )}
               {faqs.map((f, idx) => (
                 <div key={idx} style={{ display: "grid", gap: 6, padding: 10, border: "1px solid var(--borda)", borderRadius: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <strong style={{ fontSize: 12, color: "var(--tinta-2)" }}>Pergunta {idx + 1}</strong>
+                    <div style={{ display: "inline-flex", gap: 4 }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => moverFaq(idx, -1)}
+                        disabled={idx === 0}
+                        aria-label={`Subir a pergunta ${idx + 1}`}
+                        title="Subir"
+                      >
+                        <ArrowUp size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => moverFaq(idx, 1)}
+                        disabled={idx === faqs.length - 1}
+                        aria-label={`Descer a pergunta ${idx + 1}`}
+                        title="Descer"
+                      >
+                        <ArrowDown size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setFaqs(faqs.filter((_, i) => i !== idx))}
+                        aria-label={`Remover a pergunta ${idx + 1}`}
+                        title="Remover"
+                        style={{ color: "var(--erro, #dc2626)" }}
+                      >
+                        <Trash2 size={14} /> Remover
+                      </button>
+                    </div>
+                  </div>
                   <input
                     className="input"
                     placeholder="Pergunta"

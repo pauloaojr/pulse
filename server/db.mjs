@@ -535,6 +535,8 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   db.exec(SCHEMA_SQL);
   // Paciente pode escolher pagar tudo na clínica (dinheiro, cartão ou Pix) em vez do sinal.
   ensureColumn(db, "clinics", "pay_at_clinic", "INTEGER NOT NULL DEFAULT 1");
+  // 1 = a clínica tirou todas as perguntas: o site esconde a seção (em vez de mostrar as padrão).
+  ensureColumn(db, "clinics", "faqs_hidden", "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, "clinics", "bpa_responsible_name", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "clinics", "bpa_responsible_acronym", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "clinics", "bpa_responsible_document", "TEXT NOT NULL DEFAULT ''");

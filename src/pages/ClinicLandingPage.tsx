@@ -26,6 +26,7 @@ import {
   type PublicSlot,
 } from "../lib/api";
 import { navigate } from "../lib/router";
+import { faqsPadrao, normalizarFaqs } from "../lib/faqs-padrao";
 import { BookingDrawer } from "../components/BookingDrawer";
 
 export type ClinicalPalette = "azul" | "verde" | "grafite";
@@ -301,32 +302,13 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
 
   const testimonials = Array.isArray(clinic.testimonials) ? clinic.testimonials.filter((t) => t && t.text) : [];
 
-  const faqs =
-    Array.isArray(clinic.faqs) && clinic.faqs.length > 0
-      ? clinic.faqs
-          .map((item) => ({
-            question: item.q || item.question || "",
-            answer: item.a || item.answer || "",
-          }))
-          .filter((f) => f.question && f.answer)
-      : [
-          {
-            question: "Por que há um sinal via Pix para reservar o horário?",
-            answer:
-              clinic.depositPolicy ||
-              "O sinal reserva sua vaga com exclusividade, evita atrasos causados por faltas e é 100% abatido do valor da consulta no dia.",
-          },
-          {
-            question: "Posso reagendar se tiver algum imprevisto?",
-            answer:
-              "Sim. Pelo link enviado no momento do agendamento você remarca em 1 clique com até 12 horas de antecedência mantendo o sinal.",
-          },
-          {
-            question: "Vocês emitem nota fiscal para reembolso de convênio?",
-            answer:
-              "Sim. Emitimos nota fiscal e relatório clínico completo logo após o atendimento para solicitação de reembolso.",
-          },
-        ];
+  // O que o site mostra é o que está no Estúdio: perguntas salvas; sem nenhuma salva, as padrão;
+  // se a clínica tirou todas, a seção some.
+  const faqsSalvas = normalizarFaqs(clinic.faqs).filter((f) => f.q.trim() && f.a.trim());
+  const faqs = (clinic.faqsHidden ? [] : faqsSalvas.length > 0 ? faqsSalvas : faqsPadrao(clinic.depositPolicy)).map((f) => ({
+    question: f.q,
+    answer: f.a,
+  }));
 
   const defaultWhatsAppHref = buildWhatsAppHref(
     clinic.whatsapp || clinic.phone,
@@ -353,7 +335,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
           <a href="#quem">Equipe</a>
           <a href="#como">Como funciona</a>
           {testimonials.length > 0 && <a href="#avaliacoes">Avaliações</a>}
-          <a href="#duvidas">Dúvidas</a>
+          {faqs.length > 0 && <a href="#duvidas">Dúvidas</a>}
         </div>
 
         <button type="button" className="cl-cta" onClick={() => handleTriggerBooking()}>
@@ -862,6 +844,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         )}
 
         {/* CAPITULO 8 — FAQ INTERATIVO */}
+        {faqs.length > 0 && (
         <section className="cl-faq" id="duvidas" aria-labelledby="cl-faq-heading">
           <div className="cl-faq-dentro">
             <div className="cl-faq-lado">
@@ -900,6 +883,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
             </div>
           </div>
         </section>
+        )}
 
         {/* CAPITULO 9 — RODAPE DE CONVERSAO */}
         <section className="cl-final" id="contato" aria-labelledby="cl-final-heading">

@@ -420,6 +420,8 @@ export interface PublicClinicPayload {
     hours?: Array<{ dayOfWeek: number; label?: string; open: string; close: string; closed?: boolean }>;
     testimonials?: PublicTestimonialItem[];
     faqs?: PublicFaqItem[];
+    /** A clínica tirou todas as perguntas no Estúdio: o site não mostra a seção. */
+    faqsHidden?: boolean;
   };
   professionals: ProfessionalItem[];
   services: ServiceItem[];

@@ -119,6 +119,7 @@ function formatClinicPublic(clinic) {
     gallery: safeJsonParse(clinic.gallery_json, []),
     testimonials: safeJsonParse(clinic.testimonials_json, []),
     faqs: safeJsonParse(clinic.faqs_json, []),
+    faqsHidden: Boolean(clinic.faqs_hidden),
     tvNotice: clinic.tv_notice,
     pixConfigured: Boolean(clinic.pix_key && clinic.pix_key.trim()),
     isDemo: Boolean(clinic.is_demo),

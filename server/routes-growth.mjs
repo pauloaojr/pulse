@@ -309,6 +309,7 @@ function formatClinicFull(clinic, baseOrigin = "") {
     gallery: safeJsonParse(clinic.gallery_json, []),
     testimonials: safeJsonParse(clinic.testimonials_json, []),
     faqs: safeJsonParse(clinic.faqs_json, []),
+    faqsHidden: Boolean(clinic.faqs_hidden),
     tvNotice: clinic.tv_notice,
     isDemo: Boolean(clinic.is_demo),
     createdAt: clinic.created_at,
@@ -1826,12 +1827,14 @@ export function createGrowthAdminRouter(db) {
     const clinic = req.clinic;
     const items = sanitizeFaqs(req.body?.faqs ?? req.body);
     const nowIso = new Date().toISOString();
-    db.prepare("UPDATE clinics SET faqs_json = ?, updated_at = ? WHERE id = ?").run(
+    // Lista vazia salva pelo Estúdio = a clínica tirou todas: o site esconde a seção.
+    db.prepare("UPDATE clinics SET faqs_json = ?, faqs_hidden = ?, updated_at = ? WHERE id = ?").run(
       JSON.stringify(items),
+      items.length ? 0 : 1,
       nowIso,
       clinic.id,
     );
-    return res.json({ faqs: items });
+    return res.json({ faqs: items, faqsHidden: items.length === 0 });
   });
 
   // --- CRUD Serviços ---
