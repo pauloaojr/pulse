@@ -194,12 +194,36 @@ function sanitizeTestimonials(raw) {
       id: String(item?.id || `dep_${idx + 1}`).slice(0, 40),
       author: String(item?.author || item?.name || "").trim().slice(0, 100),
       role: String(item?.role || item?.procedure || "Paciente").trim().slice(0, 100),
-      rating: Math.min(5, Math.max(1, Number(item?.rating || 5))),
+      // 0 = depoimento sem estrelas (ex.: depoimento do próprio site, não do Google).
+      rating: item?.rating === 0 || item?.rating === "0" ? 0 : Math.min(5, Math.max(1, Number(item?.rating || 5))),
       text: String(item?.text || item?.quote || "").trim().slice(0, 600),
       dateLabel: String(item?.dateLabel || item?.date || "").trim().slice(0, 40),
     }))
     .filter((item) => item.author && item.text)
     .slice(0, 20);
+}
+
+/** Textos do site: só chaves no formato secao.campo e texto até 1.200 caracteres; vazio = padrão. */
+function sanitizeSiteTexts(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [key, value] of Object.entries(raw).slice(0, 200)) {
+    if (!/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+){1,3}$/.test(key)) continue;
+    const text = String(value ?? "").replace(/\r\n/g, "\n").trim().slice(0, 1200);
+    if (text) out[key] = text;
+  }
+  return out;
+}
+
+/** Seções do site: id -> false esconde; só guarda as escondidas. */
+function sanitizeSiteSections(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw).slice(0, 40)) {
+    if (!/^[a-z][a-zA-Z0-9]{0,30}$/.test(id)) continue;
+    if (value === false) out[id] = false;
+  }
+  return out;
 }
 
 function sanitizeFaqs(raw) {
@@ -310,6 +334,8 @@ function formatClinicFull(clinic, baseOrigin = "") {
     testimonials: safeJsonParse(clinic.testimonials_json, []),
     faqs: safeJsonParse(clinic.faqs_json, []),
     faqsHidden: Boolean(clinic.faqs_hidden),
+    siteTexts: safeJsonParse(clinic.site_texts_json, {}),
+    siteSections: safeJsonParse(clinic.site_sections_json, {}),
     tvNotice: clinic.tv_notice,
     isDemo: Boolean(clinic.is_demo),
     createdAt: clinic.created_at,
@@ -1821,6 +1847,20 @@ export function createGrowthAdminRouter(db) {
       clinic.id,
     );
     return res.json({ testimonials: items });
+  });
+
+  router.put("/studio/site-texts", (req, res) => {
+    const clinic = req.clinic;
+    const body = req.body || {};
+    const texts = body.texts != null ? sanitizeSiteTexts(body.texts) : safeJsonParse(clinic.site_texts_json, {});
+    const sections = body.sections != null ? sanitizeSiteSections(body.sections) : safeJsonParse(clinic.site_sections_json, {});
+    db.prepare("UPDATE clinics SET site_texts_json = ?, site_sections_json = ?, updated_at = ? WHERE id = ?").run(
+      JSON.stringify(texts),
+      JSON.stringify(sections),
+      new Date().toISOString(),
+      clinic.id,
+    );
+    return res.json({ siteTexts: texts, siteSections: sections });
   });
 
   router.put("/studio/faqs", (req, res) => {

@@ -120,6 +120,8 @@ function formatClinicPublic(clinic) {
     testimonials: safeJsonParse(clinic.testimonials_json, []),
     faqs: safeJsonParse(clinic.faqs_json, []),
     faqsHidden: Boolean(clinic.faqs_hidden),
+    siteTexts: safeJsonParse(clinic.site_texts_json, {}),
+    siteSections: safeJsonParse(clinic.site_sections_json, {}),
     tvNotice: clinic.tv_notice,
     pixConfigured: Boolean(clinic.pix_key && clinic.pix_key.trim()),
     isDemo: Boolean(clinic.is_demo),

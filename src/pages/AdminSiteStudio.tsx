@@ -14,8 +14,9 @@ import { navigate } from "../lib/router";
 import { FotosDoSite } from "../components/FotosDoSite";
 import { CboPicker } from "../components/CboPicker";
 import { faqsPadrao, normalizarFaqs } from "../lib/faqs-padrao";
+import { DepoimentosEditor, SiteTextosEditor } from "../components/SiteTextosEditor";
 
-type StudioTab = "identidade" | "fotos" | "pix" | "servicos" | "equipe" | "faqs";
+type StudioTab = "identidade" | "textos" | "fotos" | "pix" | "servicos" | "equipe" | "depoimentos" | "faqs";
 
 interface StudioPayload {
   clinic: Record<string, unknown>;
@@ -76,6 +77,7 @@ export const AdminSiteStudio: React.FC<{
     pixMerchantCity: "",
     depositPolicy: "",
     tvNotice: "",
+    openingHoursLabel: "",
   });
 
   const [newProf, setNewProf] = useState({ name: "", role: "", councilCode: "", cboCode: "", roomName: "Consultorio 03" });
@@ -105,6 +107,7 @@ export const AdminSiteStudio: React.FC<{
       pixMerchantCity: String(c.pixMerchantCity || ""),
       depositPolicy: String(c.depositPolicy || ""),
       tvNotice: String(c.tvNotice || ""),
+      openingHoursLabel: String(c.openingHoursLabel || ""),
     });
     const cf = (res.clinic || {}) as Record<string, unknown>;
     const salvas = normalizarFaqs(cf.faqs);
@@ -211,10 +214,12 @@ export const AdminSiteStudio: React.FC<{
             {(
               [
                 ["identidade", "Identidade"],
+                ["textos", "Textos do site"],
                 ["fotos", "Fotos"],
                 ["pix", "Paleta & Pix"],
                 ["servicos", "Serviços"],
                 ["equipe", "Equipe"],
+                ["depoimentos", "Depoimentos"],
                 ["faqs", "FAQs"],
               ] as Array<[StudioTab, string]>
             ).map(([k, lbl]) => (
@@ -277,6 +282,24 @@ export const AdminSiteStudio: React.FC<{
                   onChange={(e) => setClinicForm({ ...clinicForm, heroSubheadline: e.target.value })}
                 />
               </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label className="field-label" htmlFor="studio-phone">Telefone</label>
+                  <input id="studio-phone" className="input" inputMode="tel" value={clinicForm.phone}
+                    onChange={(e) => setClinicForm({ ...clinicForm, phone: e.target.value })} />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="studio-whats">WhatsApp</label>
+                  <input id="studio-whats" className="input" inputMode="tel" value={clinicForm.whatsapp}
+                    onChange={(e) => setClinicForm({ ...clinicForm, whatsapp: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="studio-horario">Horário de atendimento (como aparece no site)</label>
+                <input id="studio-horario" className="input" placeholder="Ex.: Segunda a sexta, 8h às 21h · Sábado, 8h às 14h"
+                  value={clinicForm.openingHoursLabel}
+                  onChange={(e) => setClinicForm({ ...clinicForm, openingHoursLabel: e.target.value })} />
+              </div>
               <div>
                 <label className="field-label">Endereço completo</label>
                 <input
@@ -297,6 +320,36 @@ export const AdminSiteStudio: React.FC<{
                 <Save size={15} /> {saving ? "Salvando..." : "Salvar identidade"}
               </button>
             </form>
+          )}
+
+          {tab === "textos" && data && (
+            <SiteTextosEditor
+              textosSalvos={(data.clinic.siteTexts as Record<string, string>) || {}}
+              secoesSalvas={(data.clinic.siteSections as Record<string, boolean>) || {}}
+              ctx={{
+                clinica: String(data.clinic.name || ""),
+                cidade: [data.clinic.city, data.clinic.state].filter(Boolean).join(", "),
+                especialidade: String(data.clinic.specialty || ""),
+                comSinal: Boolean(data.clinic.depositRequired),
+                politicaSinal: String(data.clinic.depositPolicy || ""),
+                proximoHorario: "",
+                servicos: (data.services || []).filter((sv) => sv.active !== false).map((sv) => String((sv as { name?: string }).name || sv.title || "")),
+              }}
+              onSaved={async (msg) => {
+                await loadStudio();
+                notifySaved(msg);
+              }}
+            />
+          )}
+
+          {tab === "depoimentos" && data && (
+            <DepoimentosEditor
+              salvos={(data.clinic.testimonials as Array<Record<string, unknown>>) || []}
+              onSaved={async (msg) => {
+                await loadStudio();
+                notifySaved(msg);
+              }}
+            />
           )}
 
           {tab === "fotos" && (

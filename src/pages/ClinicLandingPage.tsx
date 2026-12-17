@@ -27,6 +27,7 @@ import {
 } from "../lib/api";
 import { navigate } from "../lib/router";
 import { faqsPadrao, normalizarFaqs } from "../lib/faqs-padrao";
+import { criarTextoSite, linhas, secaoVisivel } from "../lib/site-textos";
 import { BookingDrawer } from "../components/BookingDrawer";
 
 export type ClinicalPalette = "azul" | "verde" | "grafite";
@@ -280,15 +281,19 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
 
   const nextSlotLabel = formatSlotFriendly(nextAvailableSlot);
 
-  const marqueeItems = Array.from(
-    new Set([
-      ...services.slice(0, 5).map((s) => s.name),
-      cityState || "Atendimento com hora marcada",
-      clinic.depositRequired ? "Sinal Pix 100% abatido" : "Confirmação em 1 clique",
-      "Pré-triagem digital em 2 min",
-      "Nota fiscal para reembolso",
-    ]),
-  );
+  // Textos e seções editáveis no Estúdio (vazio = texto padrão do Pulso).
+  const t = criarTextoSite(clinic.siteTexts, {
+    clinica: clinic.name,
+    cidade: cityState,
+    especialidade: clinic.specialty || "",
+    comSinal: Boolean(clinic.depositRequired),
+    politicaSinal: String(clinic.depositPolicy || ""),
+    proximoHorario: nextSlotLabel || "",
+    servicos: services.map((s) => s.name),
+  });
+  const mostra = (id: string) => secaoVisivel(clinic.siteSections, id);
+
+  const marqueeItems = linhas(t("faixa.itens"));
 
   const galleryPhotos = (() => {
     const raw = Array.isArray(clinic.gallery) ? clinic.gallery.filter((g) => g && g.url) : [];
@@ -300,7 +305,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
     return merged.slice(0, 5);
   })();
 
-  const testimonials = Array.isArray(clinic.testimonials) ? clinic.testimonials.filter((t) => t && t.text) : [];
+  const testimonials = Array.isArray(clinic.testimonials) ? clinic.testimonials.filter((d) => d && d.text) : [];
+  const mostraDepo = mostra("depo") && testimonials.length > 0;
 
   // O que o site mostra é o que está no Estúdio: perguntas salvas; sem nenhuma salva, as padrão;
   // se a clínica tirou todas, a seção some.
@@ -312,7 +318,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
 
   const defaultWhatsAppHref = buildWhatsAppHref(
     clinic.whatsapp || clinic.phone,
-    `Olá! Vi o site da ${clinic.name} e gostaria de tirar uma dúvida antes de agendar.`,
+    t("contato.whatsMensagem"),
   );
 
   const reviewerInitials = testimonials.slice(0, 3).map((t) => getInitial(t.author || t.name));
@@ -331,16 +337,16 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         </a>
 
         <div className="cl-links">
-          <a href="#areas">Especialidades</a>
-          <a href="#quem">Equipe</a>
-          <a href="#como">Como funciona</a>
-          {testimonials.length > 0 && <a href="#avaliacoes">Avaliações</a>}
-          {faqs.length > 0 && <a href="#duvidas">Dúvidas</a>}
+          {mostra("areas") && <a href="#areas">{t("menu.areas")}</a>}
+          {(mostra("quem") || mostra("equipe")) && <a href="#quem">{t("menu.equipe")}</a>}
+          {mostra("como") && <a href="#como">{t("menu.como")}</a>}
+          {mostraDepo && <a href="#avaliacoes">{t("menu.depo")}</a>}
+          {faqs.length > 0 && <a href="#duvidas">{t("menu.faq")}</a>}
         </div>
 
         <button type="button" className="cl-cta" onClick={() => handleTriggerBooking()}>
           <CalendarCheck size={18} strokeWidth={2} aria-hidden="true" />
-          <span>Agendar agora</span>
+          <span>{t("menu.cta")}</span>
         </button>
       </nav>
 
@@ -350,9 +356,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
           <div className="cl-hero-texto">
             <span className="cl-chip">
               <span className="cl-chip-dot" aria-hidden="true" />
-              {nextSlotLabel
-                ? `Agenda aberta · próximo livre ${nextSlotLabel}`
-                : `Agenda aberta em ${cityState || "atendimento presencial"}`}
+              {t("topo.selo")}
             </span>
 
             <h1>
@@ -385,13 +389,15 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
 
             <div className="cl-acoes">
               <button type="button" className="cl-cta" onClick={() => handleTriggerBooking()}>
-                <span>Agendar com horário garantido</span>
+                <span>{t("topo.cta")}</span>
                 <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
               </button>
 
-              <a className="cl-sec" href="#areas">
-                <span>Ver valores e especialidades</span>
-              </a>
+              {mostra("areas") && (
+                <a className="cl-sec" href="#areas">
+                  <span>{t("topo.secundario")}</span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -413,8 +419,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 <ShieldCheck size={20} strokeWidth={2} />
               </span>
               <div className="cl-flutua-texto">
-                <span>{clinic.depositRequired ? "Sem atraso por faltas" : "Horário garantido"}</span>
-                <strong>{clinic.depositRequired ? "Sinal Pix 100% abatido" : "Pague no dia da consulta"}</strong>
+                <span>{t("topo.card1.rotulo")}</span>
+                <strong>{t("topo.card1.texto")}</strong>
               </div>
             </div>
 
@@ -442,6 +448,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
       </header>
 
       {/* CAPITULO 2 — FAIXA CONTINUA */}
+      {mostra("faixa") && marqueeItems.length > 0 && (
       <div className="cl-faixa" aria-hidden="true">
         <div className="mv-trilho">
           <div className="cl-faixa-seq">
@@ -460,27 +467,23 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       <main>
         {/* CAPITULO 3 — SECAO ESCURA DE ESPECIALIDADES & VALORES */}
+        {mostra("areas") && (
         <section className="cl-areas" id="areas" aria-labelledby="cl-areas-heading">
           <div className="cl-areas-dentro">
             <div className="cl-areas-titulo">
-              <span className="cl-chip claro">Especialidades e valores</span>
+              <span className="cl-chip claro">{t("areas.chip")}</span>
               <h2 className="cl-h2" id="cl-areas-heading">
-                Preço, duração e sinal claros antes de marcar
+                {t("areas.titulo")}
               </h2>
-              <p className="cl-apoio">
-                Nada de ficar esperando horas no WhatsApp só para descobrir quanto custa a consulta.
-                Escolha o atendimento abaixo e trave seu horário em menos de 1 minuto.
-              </p>
+              <p className="cl-apoio">{t("areas.texto")}</p>
 
               <div className="cl-areas-nota">
                 <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
-                <span>
-                  {clinic.depositPolicy ||
-                    "O sinal no Pix garante exclusividade na agenda e é 100% abatido no valor total no dia da consulta."}
-                </span>
+                <span>{t("areas.nota")}</span>
               </div>
             </div>
 
@@ -524,15 +527,15 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
 
                       <div className="cl-card-precos">
                         <div className="cl-card-preco-item">
-                          <span>Consulta</span>
+                          <span>{t("areas.precoRotulo")}</span>
                           <strong>{formatCurrency(service.priceCents)}</strong>
                         </div>
                         <div className="cl-card-preco-item">
-                          <span>Sinal Pix (abatido)</span>
+                          <span>{t("areas.sinalRotulo")}</span>
                           <strong>
                             {service.depositCents > 0
                               ? formatCurrency(service.depositCents)
-                              : "Sem sinal"}
+                              : t("areas.semSinal")}
                           </strong>
                         </div>
                       </div>
@@ -543,7 +546,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                         onClick={() => handleTriggerBooking(service.id)}
                       >
                         <CalendarCheck size={17} strokeWidth={2} aria-hidden="true" />
-                        <span>Agendar este atendimento</span>
+                        <span>{t("areas.botao")}</span>
                       </button>
                     </div>
                   </article>
@@ -552,9 +555,12 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
             </div>
           </div>
         </section>
+        )}
 
         {/* CAPITULO 4 — QUEM VAI RECEBER VOCE + EQUIPE */}
+        {(mostra("quem") || (mostra("equipe") && professionals.length > 0)) && (
         <section className="cl-quem" id="quem" aria-labelledby="cl-quem-heading">
+          {mostra("quem") && (
           <div className="cl-quem-dentro">
             <div className="cl-quem-foto">
               <div className="cl-moldura">
@@ -576,58 +582,44 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
             </div>
 
             <div>
-              <span className="cl-chip">Sobre a clínica</span>
+              <span className="cl-chip">{t("quem.chip")}</span>
               <h2 className="cl-h2" id="cl-quem-heading">
-                Quem vai receber você
+                {t("quem.titulo")}
               </h2>
-              <p className="cl-apoio">
-                {clinic.specialty} com tempo real para ouvir seu histórico, revisar exames com calma
-                e entregar um plano clínico claro no final da consulta.
-              </p>
+              <p className="cl-apoio">{t("quem.texto")}</p>
 
               <ul className="cl-fatos">
-                <li>
-                  <span className="cl-fatos-ico" aria-hidden="true">
-                    <Check size={16} strokeWidth={2.5} />
-                  </span>
-                  <span>
-                    <strong>Pontualidade protegida:</strong> a reserva com sinal elimina faltas e
-                    evita que você espere 1 hora na recepção.
-                  </span>
-                </li>
-                <li>
-                  <span className="cl-fatos-ico" aria-hidden="true">
-                    <Check size={16} strokeWidth={2.5} />
-                  </span>
-                  <span>
-                    <strong>Pré-triagem digital em 2 minutos:</strong> o especialista já lê suas
-                    queixas e medicações antes de você entrar na sala.
-                  </span>
-                </li>
-                <li>
-                  <span className="cl-fatos-ico" aria-hidden="true">
-                    <Check size={16} strokeWidth={2.5} />
-                  </span>
-                  <span>
-                    <strong>Reagendamento fácil e nota fiscal:</strong> altere seu horário em 1
-                    clique com 12h de aviso e receba NF para reembolso.
-                  </span>
-                </li>
+                {[1, 2, 3].map((n) => {
+                  const titulo = t(`quem.fato${n}.titulo`);
+                  const texto = t(`quem.fato${n}.texto`);
+                  if (!titulo && !texto) return null;
+                  return (
+                    <li key={n}>
+                      <span className="cl-fatos-ico" aria-hidden="true">
+                        <Check size={16} strokeWidth={2.5} />
+                      </span>
+                      <span>
+                        {titulo && <strong>{titulo}</strong>} {texto}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
+          )}
 
-          {professionals.length > 0 && (
+          {mostra("equipe") && professionals.length > 0 && (
             <div className="cl-equipe-wrap">
               <div className="cl-equipe-topo">
                 <div>
-                  <span className="cl-chip">Corpo clínico</span>
+                  <span className="cl-chip">{t("equipe.chip")}</span>
                   <h3 className="cl-equipe-titulo" style={{ marginTop: "12px" }}>
-                    Especialistas com agenda aberta nesta unidade
+                    {t("equipe.titulo")}
                   </h3>
                 </div>
                 <button type="button" className="cl-sec" onClick={() => handleTriggerBooking()}>
-                  <span>Consultar horários da equipe</span>
+                  <span>{t("equipe.botao")}</span>
                 </button>
               </div>
 
@@ -666,7 +658,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                           onClick={() => handleTriggerBooking(undefined, prof.id)}
                         >
                           <CalendarCheck size={15} strokeWidth={2} aria-hidden="true" />
-                          <span>Agendar com este especialista</span>
+                          <span>{t("equipe.profBotao")}</span>
                         </button>
                       </div>
                     </article>
@@ -676,13 +668,15 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
             </div>
           )}
         </section>
+        )}
 
         {/* CAPITULO 5 — PASSO A PASSO EM ESCADA DIAGONAL */}
+        {mostra("como") && (
         <section className="cl-etapas" id="como" aria-labelledby="cl-etapas-heading">
           <div className="cl-etapas-dentro">
-            <span className="cl-chip">Passo a passo</span>
+            <span className="cl-chip">{t("como.chip")}</span>
             <h2 className="cl-h2" id="cl-etapas-heading" style={{ maxWidth: "15em" }}>
-              Como funciona da reserva até o consultório
+              {t("como.titulo")}
             </h2>
 
             <div className="cl-etapas-lista">
@@ -704,11 +698,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 </div>
                 <div className="cl-etapa-body">
                   <span className="cl-etapa-num">01</span>
-                  <h3>Escolha o horário livre agora</h3>
-                  <p>
-                    Você vê a agenda real da equipe 24 horas por dia — inclusive à noite ou no
-                    domingo — sem esperar resposta da recepção.
-                  </p>
+                  <h3>{t("como.p1.titulo")}</h3>
+                  <p>{t("como.p1.texto")}</p>
                 </div>
               </article>
 
@@ -732,11 +723,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 </div>
                 <div className="cl-etapa-body">
                   <span className="cl-etapa-num">02</span>
-                  <h3>Confirme com sinal Pix abatido</h3>
-                  <p>
-                    O QR Code Pix trava sua vaga imediatamente. O valor pago é descontado
-                    integralmente da sua consulta no dia do atendimento.
-                  </p>
+                  <h3>{t("como.p2.titulo")}</h3>
+                  <p>{t("como.p2.texto")}</p>
                 </div>
               </article>
 
@@ -771,18 +759,17 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 </div>
                 <div className="cl-etapa-body">
                   <span className="cl-etapa-num">03</span>
-                  <h3>Pré-triagem rápida e consulta no horário</h3>
-                  <p>
-                    Você responde sua ficha em 2 minutos no celular e entra no consultório com o
-                    especialista já por dentro da sua história.
-                  </p>
+                  <h3>{t("como.p3.titulo")}</h3>
+                  <p>{t("como.p3.texto")}</p>
                 </div>
               </article>
             </div>
           </div>
         </section>
+        )}
 
         {/* CAPITULO 6 — MOSAICO FOTOGRAFICO */}
+        {mostra("fotos") && (
         <section aria-label="Estrutura da clínica">
           <div className="cl-mosaico">
             {galleryPhotos.map((photo, idx) => (
@@ -799,15 +786,16 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
             ))}
           </div>
         </section>
+        )}
 
         {/* CAPITULO 7 — AVALIACOES REAIS NO GOOGLE (só com depoimentos de verdade) */}
-        {testimonials.length > 0 && (
+        {mostraDepo && (
         <section className="cl-depo" id="avaliacoes" aria-labelledby="cl-depo-heading">
           <div className="cl-depo-dentro">
             <div className="cl-depo-topo">
-              <span className="cl-chip">Avaliações no Google</span>
+              <span className="cl-chip">{t("depo.chip")}</span>
               <h2 className="cl-h2" id="cl-depo-heading">
-                Quem já passou por aqui conta como foi
+                {t("depo.titulo")}
               </h2>
               {temNota && (
                 <p className="cl-apoio">
@@ -823,7 +811,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 return (
                   <figure className={isFeatured ? "grande" : undefined} key={`depo-${idx}`}>
                     <div>
-                      {renderFiveStars(item.rating || 5)}
+                      {item.rating === 0 ? null : renderFiveStars(item.rating || 5)}
                       <blockquote>“{item.text}”</blockquote>
                     </div>
                     <figcaption>
@@ -832,7 +820,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                       </i>
                       <div className="cl-depo-autor">
                         <strong>{author}</strong>
-                        <span>{item.role || "Paciente · Google"}</span>
+                        <span>{item.role || t("depo.rotulo")}</span>
                       </div>
                     </figcaption>
                   </figure>
@@ -848,13 +836,13 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         <section className="cl-faq" id="duvidas" aria-labelledby="cl-faq-heading">
           <div className="cl-faq-dentro">
             <div className="cl-faq-lado">
-              <span className="cl-chip">Dúvidas</span>
+              <span className="cl-chip">{t("faq.chip")}</span>
               <h2 className="cl-h2" id="cl-faq-heading">
-                Perguntas frequentes
+                {t("faq.titulo")}
               </h2>
               <div className="cl-faq-cartao sem-foto">
                 <div>
-                  <p>Ficou alguma dúvida sobre convênio, preparo ou horários?</p>
+                  <p>{t("faq.cartao")}</p>
                   <a
                     className="cl-cta"
                     href={defaultWhatsAppHref}
@@ -862,7 +850,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                     rel="noopener noreferrer"
                   >
                     <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
-                    <span>Falar no WhatsApp</span>
+                    <span>{t("faq.botao")}</span>
                   </a>
                 </div>
               </div>
@@ -899,14 +887,9 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
           </div>
 
           <div className="cl-final-dentro">
-            <span className="cl-chip claro">Agenda aberta 24h</span>
-            <h2 id="cl-final-heading">
-              Reserve seu horário agora, sem esperar resposta no WhatsApp
-            </h2>
-            <p className="cl-apoio">
-              Escolha o melhor dia, garanta sua vaga com sinal Pix abatido na consulta e receba
-              confirmação imediata.
-            </p>
+            <span className="cl-chip claro">{t("contato.chip")}</span>
+            <h2 id="cl-final-heading">{t("contato.titulo")}</h2>
+            <p className="cl-apoio">{t("contato.texto")}</p>
 
             <div className="cl-final-acoes">
               <button
@@ -915,7 +898,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 onClick={() => handleTriggerBooking()}
               >
                 <CalendarCheck size={19} strokeWidth={2} aria-hidden="true" />
-                <span>Agendar consulta agora</span>
+                <span>{t("contato.cta")}</span>
               </button>
 
               <a
@@ -925,7 +908,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 rel="noopener noreferrer"
               >
                 <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
-                <span>Tirar dúvida no WhatsApp</span>
+                <span>{t("contato.whats")}</span>
               </a>
             </div>
 
@@ -933,7 +916,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
               <div>
                 <Phone size={22} strokeWidth={2} className="cl-dados-ico" aria-hidden="true" />
                 <p>
-                  <b>Telefone & WhatsApp</b>
+                  <b>{t("contato.rotTelefone")}</b>
                   <span>
                     <a href={buildTelHref(clinic.phone)}>{clinic.phone || "Consulte online"}</a>
                   </span>
@@ -943,7 +926,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
               <div>
                 <MapPin size={22} strokeWidth={2} className="cl-dados-ico" aria-hidden="true" />
                 <p>
-                  <b>Endereço</b>
+                  <b>{t("contato.rotEndereco")}</b>
                   <span>
                     {[clinic.address, cityState].filter(Boolean).join(" · ")}{" "}
                     {clinic.mapsUrl && (
@@ -961,10 +944,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
               <div>
                 <Clock size={22} strokeWidth={2} className="cl-dados-ico" aria-hidden="true" />
                 <p>
-                  <b>Horário de atendimento</b>
-                  <span>
-                    {clinic.openingHoursLabel || "Segunda a sexta, 8h às 19h · Sábado, 8h às 13h"}
-                  </span>
+                  <b>{t("contato.rotHorario")}</b>
+                  <span>{clinic.openingHoursLabel || t("contato.horarioPadrao")}</span>
                 </p>
               </div>
             </div>
@@ -1021,7 +1002,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                 }}
               >
                 <LayoutDashboard size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Painel da clínica</span>
+                <span>{t("rodape.painel")}</span>
               </a>
             </div>
           )}
@@ -1033,7 +1014,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         <div className="cl-barra">
           <button type="button" className="cl-cta" onClick={() => handleTriggerBooking()}>
             <CalendarCheck size={18} strokeWidth={2} aria-hidden="true" />
-            <span>Agendar consulta</span>
+            <span>{t("rodape.barraCta")}</span>
           </button>
         </div>
       )}

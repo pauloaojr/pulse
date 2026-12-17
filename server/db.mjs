@@ -537,6 +537,9 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   ensureColumn(db, "clinics", "pay_at_clinic", "INTEGER NOT NULL DEFAULT 1");
   // 1 = a clínica tirou todas as perguntas: o site esconde a seção (em vez de mostrar as padrão).
   ensureColumn(db, "clinics", "faqs_hidden", "INTEGER NOT NULL DEFAULT 0");
+  // Textos do site editados no Estúdio (chave -> texto) e seções escondidas (id -> false).
+  ensureColumn(db, "clinics", "site_texts_json", "TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, "clinics", "site_sections_json", "TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, "clinics", "bpa_responsible_name", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "clinics", "bpa_responsible_acronym", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "clinics", "bpa_responsible_document", "TEXT NOT NULL DEFAULT ''");

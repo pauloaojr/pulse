@@ -1840,6 +1840,36 @@ try {
       db.prepare("UPDATE clinics SET faqs_json = ?, faqs_hidden = ? WHERE id = ?").run(faqsAntes.faqs_json, faqsAntes.faqs_hidden, clinicA.id);
     }
 
+    // Textos do site: só chaves válidas; seções escondidas; depoimento pode vir sem estrelas.
+    const siteAntes = db.prepare("SELECT site_texts_json, site_sections_json, testimonials_json FROM clinics WHERE id = ?").get(clinicA.id);
+    try {
+      const st = await httpJson("/api/admin/studio/site-texts", {
+        method: "PUT",
+        headers: H,
+        body: JSON.stringify({
+          texts: { "topo.cta": "Agendar sessão agora", "quem.titulo": "Um espaço para você", "x": "inválida", "como.p1.titulo": "   ", "<script>": "x" },
+          sections: { faixa: false, como: false, areas: true },
+        }),
+      });
+      assert.equal(st.status, 200, st.text);
+      assert.deepEqual(st.json.siteTexts, { "topo.cta": "Agendar sessão agora", "quem.titulo": "Um espaço para você" });
+      assert.deepEqual(st.json.siteSections, { faixa: false, como: false });
+      const pubSt = await httpJson(`/api/public/clinic/${clinicA.slug}`);
+      assert.equal(pubSt.json.clinic.siteTexts["topo.cta"], "Agendar sessão agora");
+      assert.equal(pubSt.json.clinic.siteSections.como, false);
+      const dep = await httpJson("/api/admin/studio/testimonials", {
+        method: "PUT",
+        headers: H,
+        body: JSON.stringify({ testimonials: [{ author: "M. A.", role: "Paciente", text: "Me senti acolhida.", rating: 0 }] }),
+      });
+      assert.equal(dep.status, 200, dep.text);
+      assert.equal(dep.json.testimonials[0].rating, 0, "depoimento sem estrelas");
+    } finally {
+      db.prepare("UPDATE clinics SET site_texts_json = ?, site_sections_json = ?, testimonials_json = ? WHERE id = ?").run(
+        siteAntes.site_texts_json, siteAntes.site_sections_json, siteAntes.testimonials_json, clinicA.id,
+      );
+    }
+
     const apptRow = db.prepare("SELECT triage_token FROM appointments WHERE clinic_id = ? AND triage_token != '' AND starts_at >= ? ORDER BY starts_at LIMIT 1").get(clinicA.id, new Date().toISOString());
     if (apptRow?.triage_token) {
       const noConsent = await httpJson(`/api/public/triage/${apptRow.triage_token}`, {

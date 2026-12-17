@@ -422,6 +422,10 @@ export interface PublicClinicPayload {
     faqs?: PublicFaqItem[];
     /** A clínica tirou todas as perguntas no Estúdio: o site não mostra a seção. */
     faqsHidden?: boolean;
+    /** Textos do site trocados no Estúdio (chave -> texto). */
+    siteTexts?: Record<string, string>;
+    /** Seções escondidas no Estúdio (id -> false). */
+    siteSections?: Record<string, boolean>;
   };
   professionals: ProfessionalItem[];
   services: ServiceItem[];
@@ -2554,6 +2558,11 @@ export const api = {
       request<Record<string, unknown>>("/api/admin/studio/testimonials", {
         method: "PUT",
         body: { testimonials },
+      }),
+    updateStudioSiteTexts: (payload: { texts?: Record<string, string>; sections?: Record<string, boolean> }) =>
+      request<{ siteTexts: Record<string, string>; siteSections: Record<string, boolean> }>("/api/admin/studio/site-texts", {
+        method: "PUT",
+        body: payload,
       }),
     updateStudioFaqs: (faqs: unknown[]) =>
       request<Record<string, unknown>>("/api/admin/studio/faqs", { method: "PUT", body: { faqs } }),
