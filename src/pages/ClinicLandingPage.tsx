@@ -11,6 +11,7 @@ import {
   MessageCircle,
   QrCode,
   Stethoscope,
+  HeartHandshake,
   Phone,
   Plus,
   ShieldCheck,
@@ -275,9 +276,20 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
   const reviewsCount = Number(clinic.googleReviewsCount || 0);
   const temNota = ratingValue > 0 && reviewsCount > 0;
   const heroPhoto = clinic.heroImage || clinic.heroPhotoUrl || "/clinica/medico-1.webp";
+  // Fotos da própria clínica (aba Fotos → galeria). Com 6 ou mais, a 1ª vira a foto da seção "Sobre"
+  // e as demais vão para o mosaico; sem galeria, usa as fotos de exemplo do Pulso.
+  const galeriaPropria = Array.isArray(clinic.gallery) ? clinic.gallery.filter((g) => g && g.url) : [];
+  const sobreDaGaleria = !clinic.aboutPhotoUrl && galeriaPropria.length >= 6 ? galeriaPropria[0].url : "";
   const aboutPhoto =
     clinic.aboutPhotoUrl ||
+    sobreDaGaleria ||
     (heroPhoto.includes("medico-1") ? "/clinica/medico-2.webp" : "/clinica/medico-1.webp");
+  // Ícone dos cartões de atendimento sem foto: estetoscópio para clínica médica; acolhimento para
+  // psicologia, terapias e saúde mental.
+  const areaTerapeutica = /psic|terap|mental|integrat|emocion|bem-estar/i.test(
+    `${clinic.specialty || ""} ${services.map((sv) => sv.category || "").join(" ")}`,
+  );
+  const IconeServico = areaTerapeutica ? HeartHandshake : Stethoscope;
 
   const nextSlotLabel = formatSlotFriendly(nextAvailableSlot);
 
@@ -296,7 +308,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
   const marqueeItems = linhas(t("faixa.itens"));
 
   const galleryPhotos = (() => {
-    const raw = Array.isArray(clinic.gallery) ? clinic.gallery.filter((g) => g && g.url) : [];
+    const raw = sobreDaGaleria ? galeriaPropria.slice(1) : galeriaPropria;
     const merged: typeof raw = [];
     for (const item of [...raw, ...MOSAIC_FALLBACK]) {
       if (merged.length >= 5) break;
@@ -508,7 +520,7 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
                     <div className="cl-card-texto">
                       {!photo && (
                         <span className="cl-card-ico" aria-hidden="true">
-                          <Stethoscope size={22} strokeWidth={2} />
+                          <IconeServico size={22} strokeWidth={2} />
                         </span>
                       )}
                       <div className="cl-card-topo">
